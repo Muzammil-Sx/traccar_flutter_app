@@ -1,0 +1,37 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+  <group android:scaleX="2.25"
+      android:scaleY="2.25"
+      android:translateX="24"
+      android:translateY="24">
+    <!-- Compass/Wave design for Navis -->
+    <!-- Outer circle -->
+    <path
+        android:pathData="M18,2C9.716,2 3,8.716 3,17C3,25.284 9.716,32 18,32C26.284,32 33,25.284 33,17C33,8.716 26.284,2 18,2Z"
+        android:fillColor="#1E2A47"
+        android:strokeWidth="0" />
+    <!-- Wave pattern -->
+    <path
+        android:pathData="M18,8C13.582,8 10,11.582 10,16L10,20C10,24.418 13.582,28 18,28C22.418,28 26,24.418 26,20L26,16C26,11.582 22.418,8 18,8Z"
+        android:fillColor="@android:color/white" />
+    <!-- Top wave curve -->
+    <path
+        android:pathData="M10,16C10,12.686 13.134,10 17,10C20.866,10 24,12.686 24,16"
+        android:strokeColor="#1E2A47"
+        android:strokeWidth="1.5"
+        android:fillColor="@android:color/transparent"
+        android:strokeLineCap="round" />
+    <!-- Compass needle --> 
+    <path
+        android:pathData="M18,12L20,16L18,22L16,16Z"
+        android:fillColor="#1E2A47"
+        android:strokeWidth="0" />
+    <!-- Center dot (Fixed: Converted circle to valid path for AAPT) -->
+    <path
+        android:pathData="M18,15.5A1.5,1.5 0,1 1,17.99 15.5Z"
+        android:fillColor="@android:color/white" />
+  </group>
+</vector>
