@@ -1,9 +1,10 @@
-// ignore_for_file: unused_import
+// ignore_for_file: use_build_context_synchronously, unused_import
 
 import 'dart:io';
 
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart'; // FIXED: Location check karne ke liye naya package import kiya
 import 'package:navis/main.dart';
 import 'package:navis/password_service.dart';
 import 'package:navis/preferences.dart';
@@ -51,6 +52,65 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     });
   }
 
+  // FIXED ACTION: Location status check karne aur switch ko alert box dene ka complete function
+  Future<void> _handleTrackingToggle(bool value) async {
+    if (value) {
+      // 1. Check karein ke mobile phone ka apna hardware GPS Location service ON hai ya nahi?
+      bool isLocationServiceEnabled = await Geolocator.isLocationServiceEnabled();
+      
+      if (!isLocationServiceEnabled) {
+        if (!mounted) return;
+        
+        // 2. Agar band hai to toggle button ON nahi hoga aur screen par warning alert khulega
+        await showDialog(
+          context: context,
+          barrierDismissible: false, // User jab tak settings theek na kare popup nahi hatega
+          builder: (context) => AlertDialog(
+            title: const Row(
+              children: [
+                Icon(Icons.location_off, color: Colors.red),
+                SizedBox(width: 10),
+                Text("Location Disabled"),
+              ],
+            ),
+            content: const Text(
+              "Aapke mobile ki GPS Location band hai. Tracking shuru karne ke liye settings se location ON karna lazmi hai.",
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text("Cancel"),
+              ),
+              ElevatedButton(
+                onPressed: () async {
+                  Navigator.pop(context);
+                  // Direct mobile ki system location setting window open karega
+                  await Geolocator.openLocationSettings();
+                },
+                child: const Text("Turn On Location"),
+              ),
+            ],
+          ),
+        );
+        return; // Function ko yahan se terminate kar dega taake toggle shuru na ho
+      }
+    }
+
+    // 3. Agar Location pehle se ON hai, to secure authentication check karega jaisa pehle tha
+    if (await PasswordService.authenticate(context) && mounted) {
+      if (value) {
+        FirebaseCrashlytics.instance.log('tracking_toggle_start');
+        await GeolocationService.tracker.start(Preferences.buildConfig());
+        if (!mounted) return;
+        setState(() => trackingEnabled = true);
+      } else {
+        FirebaseCrashlytics.instance.log('tracking_toggle_stop');
+        await GeolocationService.tracker.stop();
+        if (mounted) setState(() => trackingEnabled = false);
+      }
+    }
+  }
+
   Widget _buildTrackingCard() {
     return Card(
       child: Padding(
@@ -79,20 +139,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
               contentPadding: EdgeInsets.zero,
               title: Text(AppLocalizations.of(context)!.trackingLabel),
               value: trackingEnabled,
-              onChanged: (bool value) async {
-                if (await PasswordService.authenticate(context) && mounted) {
-                  if (value) {
-                    FirebaseCrashlytics.instance.log('tracking_toggle_start');
-                    await GeolocationService.tracker.start(Preferences.buildConfig());
-                    if (!mounted) return;
-                    setState(() => trackingEnabled = true);
-                  } else {
-                    FirebaseCrashlytics.instance.log('tracking_toggle_stop');
-                    await GeolocationService.tracker.stop();
-                    if (mounted) setState(() => trackingEnabled = false);
-                  }
-                }
-              },
+              // FIXED: Direct toggle karne ke bajaye naye validation alert function se connect kar diya hai
+              onChanged: _handleTrackingToggle,
             ),
             const SizedBox(height: 8),
             OverflowBar(
@@ -160,21 +208,19 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        // FIXED: Logo aur Text ko bilkul center mein ek sath align kiya hai
         centerTitle: true,
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Image.asset(
               'assets/favicon.ico',
-              height: 28, // Logo ka size control karne ke liye
+              height: 28,
               fit: BoxFit.contain,
               errorBuilder: (context, error, stackTrace) {
-                // Agar kabhi image na mile to crash na kare
                 return const Icon(Icons.location_on, color: Colors.white, size: 24);
               },
             ),
-            const SizedBox(width: 8), // Logo aur Text ke beech ki space
+            const SizedBox(width: 8),
             const Text(
               'Navis',
               style: TextStyle(
