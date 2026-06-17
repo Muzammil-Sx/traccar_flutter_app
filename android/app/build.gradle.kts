@@ -7,13 +7,14 @@ plugins {
     id("com.google.gms.google-services")
     id("com.google.firebase.crashlytics")
     // END: FlutterFire Configuration
-    id("kotlin-android")
+    id("org.jetbrains.kotlin.android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
 val keystoreProperties = Properties()
-val keystorePropertiesFile = rootProject.file("../../environment/key.properties")
+// FIXED: Path ko simple rakhne ke liye key.properties file ko sidha 'android' folder ke andar rukhna behtar hai
+val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
@@ -21,9 +22,7 @@ if (keystorePropertiesFile.exists()) {
 android {
     namespace = "com.navis.location"
     
-    // Yahan hardcoded SDK version set kiya hai
     compileSdk = 36 
-    
     ndkVersion = "28.2.13676358"
 
     compileOptions {
@@ -38,26 +37,31 @@ android {
     defaultConfig {
         applicationId = "com.navis.location"
         minSdk = 24
-        targetSdk = 36 // Isko bhi explicitly 36 kar diya taake matching ho sake
+        targetSdk = 34 
+        
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
     signingConfigs {
-        if (keystorePropertiesFile.exists()) {
-            create("release") {
+        create("release") {
+            if (keystorePropertiesFile.exists()) {
                 keyAlias = keystoreProperties["keyAlias"] as String
                 keyPassword = keystoreProperties["keyPassword"] as String
                 storeFile = keystoreProperties["storeFile"]?.let { file(it) }
                 storePassword = keystoreProperties["storePassword"] as String
+            } else {
+                // FIXED: Agar aapki custom key nahi milti toh build fail ya unsigned hone ke bajaye debug key se sign ho jaye taake install ho sake
+                initWith(getByName("debug"))
             }
         }
     }
+    
     buildTypes {
         release {
-            if (keystorePropertiesFile.exists()) {
-                signingConfig = signingConfigs.getByName("release")
-            }
+            // FIXED: Hamesha release config assign hogi taake build 'Unsigned' na rahe
+            signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = false
             isShrinkResources = false
         }
     }
@@ -67,12 +71,15 @@ android {
     }
 }
 
-// NAYA BLOCK: Yeh sub-projects aur plugins ko bhi SDK 36 par force karega taake gradient error na aaye
+// FIXED SYNTAX: Kotlin DSL standard ke mutabiq plugins version sync block
 subprojects {
     afterEvaluate {
         if (project.hasProperty("android")) {
-            val androidExtension = project.extensions.getByName("android") as com.android.build.gradle.BaseExtension
-            androidExtension.compileSdkVersion(36)
+            val androidExtension = project.extensions.getByName("android") as? com.android.build.gradle.BaseExtension
+            androidExtension?.apply {
+                compileSdkVersion(36)
+                defaultConfig.targetSdkVersion(34)
+            }
         }
     }
 }

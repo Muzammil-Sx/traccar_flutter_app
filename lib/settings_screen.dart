@@ -34,7 +34,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ? Preferences.instance.getInt(key)?.toString() ?? '0'
         : Preferences.instance.getString(key) ?? '';
 
-    final controller = TextEditingController(text: initialValue);
+    final controller = TextEditingController(text: initialValue == '0' ? '' : initialValue);
     final errorMessage = AppLocalizations.of(context)!.invalidValue;
 
     final result = await showDialog<String>(
@@ -44,6 +44,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: Text(title),
         content: TextField(
           controller: controller,
+          decoration: const InputDecoration(hintText: "Enter seconds"),
           keyboardType: isInt ? TextInputType.number : TextInputType.text,
           inputFormatters: isInt ? [FilteringTextInputFormatter.digitsOnly] : [],
         ),
@@ -60,22 +61,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
 
-    if (result != null && result.isNotEmpty) {
-      if (key == Preferences.url) {
+    if (result != null) {
+      if (key == Preferences.url && result.isNotEmpty) {
         final uri = Uri.tryParse(result);
         if (uri == null || uri.host.isEmpty || !(uri.scheme == 'http' || uri.scheme == 'https')) {
           messengerKey.currentState?.showSnackBar(SnackBar(content: Text(errorMessage)));
           return;
         }
       }
+      
       if (isInt) {
-        final intValue = int.tryParse(result);
+        final intValue = result.isEmpty ? 0 : int.tryParse(result);
         if (intValue != null) {
           await Preferences.instance.setInt(key, intValue);
         }
       } else {
         await Preferences.instance.setString(key, result);
       }
+      
       await GeolocationService.restartIfTracking();
       setState(() {});
     }
@@ -114,7 +117,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (isInt) {
       final intValue = Preferences.instance.getInt(key);
       if (intValue != null && intValue > 0) {
-        value = intValue.toString();
+        value = "$intValue seconds";
       } else {
         value = AppLocalizations.of(context)!.disabledValue;
       }
@@ -176,8 +179,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _buildListTile(AppLocalizations.of(context)!.urlLabel, Preferences.url, false),
           _buildAccuracyListTile(),
           _buildListTile(AppLocalizations.of(context)!.distanceLabel, Preferences.distance, true),
+          
+          _buildListTile("Stationary heartbeat", Preferences.heartbeat, true),
+          
           if (isHighestAccuracy || Platform.isAndroid && distance == 0)
             _buildListTile(AppLocalizations.of(context)!.intervalLabel, Preferences.interval, true),
+          
+          _buildListTile("Fastest interval", Preferences.fastestInterval, true),
+          
           if (isHighestAccuracy)
             _buildListTile(AppLocalizations.of(context)!.angleLabel, Preferences.angle, true),
           SwitchListTile(
@@ -221,7 +230,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ListTile(
               title: Text(AppLocalizations.of(context)!.passwordLabel),
               onTap: _changePassword,
-            ),
+            ), // FIXED: Bracket closure aur format perfect kar diya hai
         ],
       ),
     );

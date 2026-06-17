@@ -19,6 +19,8 @@ class Preferences {
   static const String wakelock = 'wakelock';
   static const String stopDetection = 'stop_detection';
   static const String password = 'password';
+  static const heartbeat = 'heartbeat';
+  static const fastestInterval = 'fastestInterval';
 
   static Future<void> init() async {
     _initFuture ??= _createInstance();
@@ -31,8 +33,9 @@ class Preferences {
           ? SharedPreferencesAsyncAndroidOptions(backend: SharedPreferencesAndroidBackendLibrary.SharedPreferences)
           : SharedPreferencesOptions(),
       cacheOptions: SharedPreferencesWithCacheOptions(
+        // FIXED: Heartbeat aur fastestInterval ko allowList mein shamil kar diya hai
         allowList: {
-          id, url, accuracy, distance, interval, angle, buffer, wakelock, stopDetection, password,
+          id, url, accuracy, distance, interval, angle, buffer, wakelock, stopDetection, password, heartbeat, fastestInterval,
         },
       ),
     );
